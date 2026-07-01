@@ -65,13 +65,15 @@ echo ""
 echo "=========================================="
 echo " FASE 2: Imágenes (pendiente)"
 echo "=========================================="
-# TODO: implementar cuando estén listos app-web/ y app-k8s/
-#
-# az acr login --name "${ACR_LOGIN%%.*}"
-#
-# docker build --platform linux/amd64 -t "$ACR_LOGIN/app-web:casopractico2" app-web/
-# docker push "$ACR_LOGIN/app-web:casopractico2"
-#
+# az acr login usa la sesión activa del CLI de Azure, sin necesidad de
+# usuario/contraseña explícitos. El nombre del ACR se extrae del login server
+# eliminando el sufijo ".azurecr.io" con la sustitución ${VAR%%.*}.
+az acr login --name "${ACR_LOGIN%%.*}"
+
+docker build --platform linux/amd64 -t "$ACR_LOGIN/app-web:casopractico2" app-web/
+docker push "$ACR_LOGIN/app-web:casopractico2"
+
+# TODO: descomentar cuando esté lista app-k8s/
 # docker build --platform linux/amd64 -t "$ACR_LOGIN/app-k8s:casopractico2" app-k8s/
 # docker push "$ACR_LOGIN/app-k8s:casopractico2"
 
@@ -84,9 +86,7 @@ echo ""
 echo "=========================================="
 echo " FASE 3: App Podman en VM (pendiente)"
 echo "=========================================="
-# TODO: implementar cuando esté ansible/playbook_podman.yml
-#
-# ansible-playbook ansible/playbook_podman.yml
+ansible-playbook ansible/playbook_podman.yml
 
 
 # =============================================================================
@@ -104,6 +104,28 @@ echo "=========================================="
 
 
 # =============================================================================
+# RESUMEN FINAL — URLs de acceso a las aplicaciones desplegadas
+# =============================================================================
+
+VM_IP=$(terraform -chdir=terraform output -raw vm_public_ip)
+
+# La IP externa del Service de AKS la obtiene kubectl una vez desplegado.
+# Mientras la fase 4 esté pendiente, este valor será "<pendiente>".
+AKS_IP=$(kubectl get svc cp2-todolist-svc --output jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || echo "<pendiente — ejecutar fase 4>")
+
 echo ""
-echo ">>> Fase 1 completada. Infraestructura creada en Azure."
-echo ">>> Fases 2-4 pendientes de implementación."
+echo "=============================================="
+echo "  DESPLIEGUE COMPLETADO"
+echo "=============================================="
+echo ""
+echo "  App web (VM + Podman):"
+echo "    URL:      https://$VM_IP"
+echo "    Usuario:  alumno"
+echo "    Password: unir2026"
+echo ""
+echo "  Todo List (AKS):"
+echo "    URL:      http://$AKS_IP"
+echo ""
+echo "  Para destruir toda la infraestructura:"
+echo "    ./deploy.sh destroy"
+echo "=============================================="

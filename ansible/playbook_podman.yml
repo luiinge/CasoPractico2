@@ -1,0 +1,56 @@
+---
+- name: Desplegar app web con Podman en la VM
+  hosts: podman_vm
+  become: true       # root: el contenedor corre como servicio de sistema, no rootless
+  gather_facts: false
+
+  pre_tasks:
+    # La VM puede tardar unos segundos en estar lista tras el terraform apply.
+    # wait_for_connection reintenta la conexión SSH hasta que responde.
+    - name: Esperar a que la VM esté accesible por SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 120
+
+    - name: Recopilar información del sistema
+      ansible.builtin.setup:
+
+  tasks:
+    - name: Instalar Podman
+      ansible.builtin.apt:
+        name: podman
+        state: present
+        update_cache: true
+
+    - name: Autenticarse en el ACR
+      containers.podman.podman_login:
+        registry: "{{ acr_login_server }}"
+        username: "{{ acr_username }}"
+        password: "{{ acr_password }}"
+
+    # state: started descarga la imagen si no existe y arranca el contenedor.
+    # generate_systemd crea la unidad systemd en /etc/systemd/system/.
+    # new: true es obligatorio para evitar un bug del PIDFile en Podman 3.4
+    # que deja el servicio bloqueado en estado "activating".
+    - name: Arrancar el contenedor y generar el servicio systemd
+      containers.podman.podman_container:
+        name: cp2-web
+        image: "{{ acr_login_server }}/app-web:{{ image_tag }}"
+        state: started
+        ports:
+          - "443:443"
+        generate_systemd:
+          path: /etc/systemd/system
+          restart_policy: always
+          names: true
+          new: true
+
+    - name: Recargar el demonio systemd
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+    # El servicio se llama container-<nombre_del_contenedor>.service
+    - name: Habilitar e iniciar el servicio
+      ansible.builtin.systemd:
+        name: container-cp2-web.service
+        enabled: true
+        state: started
