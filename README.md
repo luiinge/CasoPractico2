@@ -28,12 +28,16 @@ y configurarla. Sin este paso, `terraform apply` fallará al intentar leer la cl
 ssh-keygen -t rsa -b 4096 -f ~/.ssh/casopractico2 -N ""
 ```
 
-Instalar las colecciones de Ansible:
+Instalar las colecciones de Ansible y la librería Python `kubernetes`:
 
 ```bash
 ansible-galaxy collection install containers.podman kubernetes.core
 pip install kubernetes
 ```
+
+> **Importante:** la librería `kubernetes` se instala en tu máquina local, no en el pod.
+> El playbook de AKS corre en `localhost` y habla con la API del clúster usando el kubeconfig
+> que genera `az aks get-credentials`. Sin esta librería, el playbook falla al crear el PVC.
 
 ## Despliegue
 

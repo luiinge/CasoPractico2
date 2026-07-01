@@ -1,0 +1,110 @@
+---
+- name: Desplegar Todo List con persistencia en AKS
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    app_name:      "cp2-todolist"
+    app_image:     "{{ acr_login }}/app-k8s:casopractico2"
+    app_port:      8080
+    pvc_size:      "1Gi"
+    storage_class: "managed-csi"   # Azure Disk Standard SSD, ReadWriteOnce
+    k8s_namespace:     "default"
+
+  tasks:
+    # El PVC le pide al clúster un disco persistente de 1 GiB.
+    # AKS lo provisiona automáticamente usando la StorageClass managed-csi.
+    # El disco sobrevive al pod: si el pod muere y se recrea, los datos siguen.
+    - name: Crear PersistentVolumeClaim
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: PersistentVolumeClaim
+          metadata:
+            name: "{{ app_name }}-pvc"
+            k8s_namespace: "{{ k8s_namespace }}"
+          spec:
+            accessModes: ["ReadWriteOnce"]
+            storageClassName: "{{ storage_class }}"
+            resources:
+              requests:
+                storage: "{{ pvc_size }}"
+
+    - name: Crear Deployment
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: "{{ app_name }}"
+            k8s_namespace: "{{ k8s_namespace }}"
+            labels:
+              app: "{{ app_name }}"
+          spec:
+            replicas: 1
+            selector:
+              matchLabels:
+                app: "{{ app_name }}"
+            template:
+              metadata:
+                labels:
+                  app: "{{ app_name }}"
+              spec:
+                securityContext:
+                  runAsUser:  1000
+                  runAsGroup: 1000
+                  fsGroup:    1000   # K8s hace chown del volumen al GID 1000,
+                                     # evitando "Permission denied" al escribir en /data
+                containers:
+                  - name: "{{ app_name }}"
+                    image: "{{ app_image }}"
+                    imagePullPolicy: Always   # garantiza que AKS descarga la imagen del ACR
+                    ports:
+                      - containerPort: "{{ app_port }}"
+                    volumeMounts:
+                      - name: data
+                        mountPath: /data      # aquí monta el disco del PVC
+                volumes:
+                  - name: data
+                    persistentVolumeClaim:
+                      claimName: "{{ app_name }}-pvc"
+
+    - name: Crear Service LoadBalancer
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Service
+          metadata:
+            name: "{{ app_name }}-svc"
+            k8s_namespace: "{{ k8s_namespace }}"
+          spec:
+            type: LoadBalancer   # Azure crea un Load Balancer con IP pública automáticamente
+            selector:
+              app: "{{ app_name }}"
+            ports:
+              - port: 80
+                targetPort: "{{ app_port }}"
+
+    # Azure tarda 1-2 minutos en asignar la IP externa al LoadBalancer.
+    # Este task espera hasta que el Service tenga una IP antes de continuar.
+    - name: Esperar a que el Service tenga IP externa
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: Service
+        name: "{{ app_name }}-svc"
+        k8s_namespace: "{{ k8s_namespace }}"
+      register: svc
+      until: >
+        svc.resources | length > 0 and
+        svc.resources[0].status.loadBalancer.ingress is defined and
+        svc.resources[0].status.loadBalancer.ingress | length > 0
+      retries: 30
+      delay: 10
+
+    - name: Mostrar URL de acceso
+      ansible.builtin.debug:
+        msg: "Todo List disponible en http://{{ svc.resources[0].status.loadBalancer.ingress[0].ip }}"

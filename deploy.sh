@@ -73,9 +73,8 @@ az acr login --name "${ACR_LOGIN%%.*}"
 docker build --platform linux/amd64 -t "$ACR_LOGIN/app-web:casopractico2" app-web/
 docker push "$ACR_LOGIN/app-web:casopractico2"
 
-# TODO: descomentar cuando esté lista app-k8s/
-# docker build --platform linux/amd64 -t "$ACR_LOGIN/app-k8s:casopractico2" app-k8s/
-# docker push "$ACR_LOGIN/app-k8s:casopractico2"
+docker build --platform linux/amd64 -t "$ACR_LOGIN/app-k8s:casopractico2" app-k8s/
+docker push "$ACR_LOGIN/app-k8s:casopractico2"
 
 
 # =============================================================================
@@ -97,10 +96,8 @@ echo ""
 echo "=========================================="
 echo " FASE 4: App en AKS (pendiente)"
 echo "=========================================="
-# TODO: implementar cuando esté ansible/playbook_k8s.yml
-#
-# az aks get-credentials -g "$AKS_RG" -n "$AKS_NAME" --overwrite-existing
-# ansible-playbook ansible/playbook_k8s.yml -e acr_login="$ACR_LOGIN"
+az aks get-credentials -g "$AKS_RG" -n "$AKS_NAME" --overwrite-existing
+ansible-playbook ansible/playbook_k8s.yml -e acr_login="$ACR_LOGIN"
 
 
 # =============================================================================
