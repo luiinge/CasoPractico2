@@ -24,7 +24,7 @@
           kind: PersistentVolumeClaim
           metadata:
             name: "{{ app_name }}-pvc"
-            k8s_namespace: "{{ k8s_namespace }}"
+            namespace: "{{ k8s_namespace }}"
           spec:
             accessModes: ["ReadWriteOnce"]
             storageClassName: "{{ storage_class }}"
@@ -40,7 +40,7 @@
           kind: Deployment
           metadata:
             name: "{{ app_name }}"
-            k8s_namespace: "{{ k8s_namespace }}"
+            namespace: "{{ k8s_namespace }}"
             labels:
               app: "{{ app_name }}"
           spec:
@@ -80,7 +80,7 @@
           kind: Service
           metadata:
             name: "{{ app_name }}-svc"
-            k8s_namespace: "{{ k8s_namespace }}"
+            namespace: "{{ k8s_namespace }}"
           spec:
             type: LoadBalancer   # Azure crea un Load Balancer con IP pública automáticamente
             selector:
@@ -96,7 +96,7 @@
         api_version: v1
         kind: Service
         name: "{{ app_name }}-svc"
-        k8s_namespace: "{{ k8s_namespace }}"
+        namespace: "{{ k8s_namespace }}"
       register: svc
       until: >
         svc.resources | length > 0 and

@@ -59,11 +59,10 @@ echo ">>> Hosts.ini y group_vars generados en ansible/"
 
 # =============================================================================
 # FASE 2 — Construir y subir imágenes al ACR
-# (se implementará en la siguiente fase del ejercicio)
 # =============================================================================
 echo ""
 echo "=========================================="
-echo " FASE 2: Imágenes (pendiente)"
+echo " FASE 2: Imágenes"
 echo "=========================================="
 # az acr login usa la sesión activa del CLI de Azure, sin necesidad de
 # usuario/contraseña explícitos. El nombre del ACR se extrae del login server
@@ -79,22 +78,20 @@ docker push "$ACR_LOGIN/app-k8s:casopractico2"
 
 # =============================================================================
 # FASE 3 — App en VM con Podman (Ansible)
-# (se implementará cuando esté el playbook_podman.yml)
 # =============================================================================
 echo ""
 echo "=========================================="
-echo " FASE 3: App Podman en VM (pendiente)"
+echo " FASE 3: App Podman en VM"
 echo "=========================================="
 ansible-playbook ansible/playbook_podman.yml
 
 
 # =============================================================================
 # FASE 4 — App en AKS con almacenamiento persistente (Ansible)
-# (se implementará cuando esté el playbook_k8s.yml)
 # =============================================================================
 echo ""
 echo "=========================================="
-echo " FASE 4: App en AKS (pendiente)"
+echo " FASE 4: App en AKS"
 echo "=========================================="
 az aks get-credentials -g "$AKS_RG" -n "$AKS_NAME" --overwrite-existing
 ansible-playbook ansible/playbook_k8s.yml -e acr_login="$ACR_LOGIN"
@@ -106,9 +103,7 @@ ansible-playbook ansible/playbook_k8s.yml -e acr_login="$ACR_LOGIN"
 
 VM_IP=$(terraform -chdir=terraform output -raw vm_public_ip)
 
-# La IP externa del Service de AKS la obtiene kubectl una vez desplegado.
-# Mientras la fase 4 esté pendiente, este valor será "<pendiente>".
-AKS_IP=$(kubectl get svc cp2-todolist-svc --output jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || echo "<pendiente — ejecutar fase 4>")
+AKS_IP=$(kubectl get svc cp2-todolist-svc --output jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null)
 
 echo ""
 echo "=============================================="
