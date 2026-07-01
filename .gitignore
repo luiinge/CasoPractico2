@@ -1,0 +1,36 @@
+# =============================================================================
+# .gitignore — Caso Práctico 2
+#
+# Excluye del repositorio los ficheros que NO deben subirse a GitHub:
+#   - Secretos y credenciales (contraseñas del ACR, etc.)
+#   - Estado de Terraform (contiene información sensible de la infraestructura)
+#   - Ficheros generados automáticamente por Terraform
+#   - Cachés y directorios de trabajo de las herramientas
+# =============================================================================
+
+# --- Terraform ----------------------------------------------------------------
+# El estado de Terraform contiene información sensible (IPs, contraseñas...).
+# Nunca debe subirse al repositorio.
+**/.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfplan
+# .terraform.lock.hcl NO se excluye: debe ir al repo para fijar versiones de providers
+
+# --- Ansible — ficheros generados por Terraform -------------------------------
+# Estos ficheros se crean automáticamente con "terraform apply" y contienen
+# datos de la infraestructura actual (IP de la VM, credenciales del ACR).
+# No tienen sentido en el repositorio porque cambian con cada despliegue.
+ansible/hosts.ini
+ansible/group_vars/all.yml
+
+# --- Secretos y credenciales --------------------------------------------------
+*.pem
+*.key
+*.password
+.env
+
+# --- Cachés y directorios de trabajo ------------------------------------------
+__pycache__/
+*.pyc
+.DS_Store
